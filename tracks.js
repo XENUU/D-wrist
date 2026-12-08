@@ -45,6 +45,35 @@ const TRACKS = [
     cover: "covers/body-noir.jpg?v=2",
     audio: "audio/body-noir.wav",
     lyrics: `
+[00:00.00]♪
+[00:29.50](body noir, body noir)
+[00:32.14](j'arrive en body noir)
+[00:33.95]J'arrive en body noir, j'arrive expensive comme une Audemars
+[00:37.70]J'arrive en outfit all black, pourtant tema j'brille dans le noir
+[00:41.81]J'arrive en diamant, tema les bagues, les bijoux de diamants
+[00:45.49]Lumière des flash font briller mes dents comme millions de diamants
+[00:49.11]J'me rappelle même plus quand j'avais mal, quand j'avais la dalle hein
+[00:52.93]J'me rappelle de toi, j'me rappelle quand j'avais le cœur pâle hein
+[00:56.60]Maman, regarde-moi, j'suis tout en haut j'brille comme une étoile hein
+[01:00.82]Combien rêveraient d'une passe
+[01:02.65]Combien rêveraient d'un big aussi gros, gros il prend trois places
+[01:07.25]J'arrive en -
+[01:08.57]J'crois qu'elle me plait j'suis in love
+[01:10.40]Il m'faut la bague la plus -
+[01:14.59](Elle demande) Elle demande pourquoi ?
+[01:16.44]J'suis si entêté, ouais pourquoi ?
+[01:17.83]J'envoie l'album, j'finis dans tes "Pour toi"
+[01:20.13]Pour moi c'est fini, le game j'l'ai mangé, j'm'essuie la bouche j'laisse un pourboire
+[01:23.77]Essaie d'me tester juste pour voir
+[01:25.57]Essaie d'me tester juste pour voir
+[01:29.39]J'arrive en body noir, j'arrive expensive comme une Audemars
+[01:32.91]J'arrive en outfit all black, pourtant tema j'brille dans le noir
+[01:37.21]J'arrive en diamant, tema les bagues, les bijoux de diamants
+[01:40.89]Lumière des flash font briller mes dents comme millions de diamants
+[01:44.07]J'arrive en body noir, j'arrive expensive comme une Audemars
+[01:47.75]J'arrive en outfit all black, pourtant tema j'brille dans le noir (shine)
+[01:52.00]J'arrive en diamant, tema les bagues, les bijoux de diamants (diamants)
+[01:55.68]Lumière des flash font briller mes dents comme millions de diamants
 `
   },
   {
