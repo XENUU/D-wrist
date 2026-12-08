@@ -1941,7 +1941,8 @@
      Sur la cover (et la barre du haut) :
      - glisser à gauche / à droite → morceau suivant / précédent
      - glisser vers le bas → réduire le lecteur (retour à l'album)
-     - glisser vers le haut → faire défiler vers la carte « Paroles » */
+     - glisser vers le haut → faire défiler vers la carte « Paroles »
+     Ailleurs sur la page : glisser vers le bas (tout en haut) → réduire. */
   function initNpGestures() {
     const img = dom.npCover;
     const zones = [dom.np.querySelector('.np-head'), dom.np.querySelector('.np-art')];
@@ -2026,6 +2027,42 @@
       zone.addEventListener('pointerup', end);
       zone.addEventListener('pointercancel', end);
     });
+
+    // Reste de la page (tactile) : glisser vers le bas quand on est tout en
+    // haut → réduire le lecteur ; sinon défilement normal
+    let t = null;
+    dom.npScroll.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || e.target.closest('.np-art, .np-head, .np-progress')) { t = null; return; }
+      const p = e.touches[0];
+      t = { x0: p.clientX, y0: p.clientY, t0: performance.now(), mode: null, dy: 0 };
+    }, { passive: true });
+    dom.npScroll.addEventListener('touchmove', (e) => {
+      if (!t) return;
+      const p = e.touches[0];
+      const dx = p.clientX - t.x0;
+      t.dy = p.clientY - t.y0;
+      if (!t.mode) {
+        if (Math.hypot(dx, t.dy) < 8) return;
+        t.mode = t.dy > 0 && Math.abs(t.dy) > Math.abs(dx) && dom.npScroll.scrollTop <= 0 ? 'close' : 'native';
+        if (t.mode === 'close') dom.np.classList.add('is-dragging');
+      }
+      if (t.mode === 'close') {
+        e.preventDefault(); // pas de rebond du défilement pendant qu'on tire le lecteur
+        dom.np.style.transform = `translateY(${Math.max(0, t.dy)}px)`;
+      }
+    }, { passive: false });
+    const touchEnd = () => {
+      if (!t) return;
+      const { mode, dy } = t;
+      const fast = performance.now() - t.t0 < 260;
+      t = null;
+      if (mode !== 'close') return;
+      dom.np.classList.remove('is-dragging');
+      dom.np.style.transform = '';
+      if (dy > 110 || (fast && dy > 40)) closeNowPlaying();
+    };
+    dom.npScroll.addEventListener('touchend', touchEnd);
+    dom.npScroll.addEventListener('touchcancel', touchEnd);
   }
 
   function initMini() {
