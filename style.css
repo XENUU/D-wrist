@@ -1876,7 +1876,7 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
 .np-inner {
   position: relative;
   height: calc(100% - 56px);   /* le haut de la carte « Paroles » dépasse en bas */
-  min-height: 600px;
+  min-height: 500px;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
@@ -1931,10 +1931,11 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   align-items: center;
   justify-content: center;
   padding: 14px 0 12px;
+  container-type: size;        /* la cover s'adapte à la place réellement libre */
 }
 .np-art img {
-  width: 100%;
-  max-width: min(100%, 52vh);
+  /* carré le plus grand qui tient dans la zone (largeur ET hauteur) */
+  width: min(100cqw, 100cqh, 460px);
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 8px;
