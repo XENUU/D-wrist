@@ -1934,28 +1934,94 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openThemedLyrics(); }
     });
 
-    // Glisser vers le bas depuis le haut du lecteur → le réduire
-    let startY = null;
-    const head = dom.np.querySelector('.np-head');
-    [head].forEach((zone) => {
+    initNpGestures();
+  }
+
+  /* ---------- Gestes tactiles du lecteur plein écran ----------
+     Sur la cover (et la barre du haut) :
+     - glisser à gauche / à droite → morceau suivant / précédent
+     - glisser vers le bas → réduire le lecteur (retour à l'album)
+     - glisser vers le haut → faire défiler vers la carte « Paroles » */
+  function initNpGestures() {
+    const img = dom.npCover;
+    const zones = [dom.np.querySelector('.np-head'), dom.np.querySelector('.np-art')];
+    let g = null;
+
+    const reset = () => {
+      img.style.transition = '';
+      img.style.transform = '';
+      img.style.opacity = '';
+    };
+
+    /** Change de morceau : la cover part d'un côté, la nouvelle arrive de l'autre */
+    function swipeTrack(dir) {
+      const w = dom.np.clientWidth;
+      img.style.transition = `transform ${0.22 * MOTION}s ease-in, opacity ${0.22 * MOTION}s`;
+      img.style.transform = `translateX(${-dir * w * 0.8}px) rotate(${-dir * 4}deg)`;
+      img.style.opacity = '0';
+      setTimeout(() => {
+        changeTrack(dir);
+        img.style.transition = 'none';
+        img.style.transform = `translateX(${dir * w * 0.6}px)`;
+        void img.offsetWidth; // applique la position de départ avant l'animation d'entrée
+        img.style.transition = `transform ${0.45 * MOTION}s var(--ease), opacity ${0.3 * MOTION}s`;
+        img.style.transform = '';
+        img.style.opacity = '';
+        setTimeout(reset, 480 * MOTION);
+      }, 220 * MOTION);
+    }
+
+    zones.forEach((zone) => {
       zone.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button')) return;
-        startY = e.clientY;
-        dom.np.classList.add('is-dragging');
+        if (e.target.closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        g = {
+          id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(),
+          scroll0: dom.npScroll.scrollTop, mode: null, dx: 0, dy: 0,
+          canSwipe: zone.classList.contains('np-art'),
+        };
         try { zone.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
       });
+
       zone.addEventListener('pointermove', (e) => {
-        if (startY === null) return;
-        const dy = Math.max(0, e.clientY - startY);
-        dom.np.style.transform = `translateY(${dy}px)`;
+        if (!g || e.pointerId !== g.id) return;
+        g.dx = e.clientX - g.x0;
+        g.dy = e.clientY - g.y0;
+        if (!g.mode) {
+          if (Math.hypot(g.dx, g.dy) < 8) return;
+          if (g.canSwipe && Math.abs(g.dx) > Math.abs(g.dy)) g.mode = 'x';
+          else if (g.dy > 0 && g.scroll0 <= 0) g.mode = 'close';
+          else g.mode = 'scroll';
+          if (g.mode === 'close') dom.np.classList.add('is-dragging');
+          if (g.mode === 'x') img.style.transition = 'none';
+        }
+        if (g.mode === 'x') {
+          img.style.transform = `translateX(${g.dx}px) rotate(${g.dx / 40}deg)`;
+          img.style.opacity = String(1 - Math.min(0.5, Math.abs(g.dx) / 600));
+        } else if (g.mode === 'close') {
+          dom.np.style.transform = `translateY(${Math.max(0, g.dy)}px)`;
+        } else {
+          dom.npScroll.scrollTop = g.scroll0 - g.dy;
+        }
       });
+
       const end = (e) => {
-        if (startY === null) return;
-        const dy = e.clientY - startY;
-        startY = null;
-        dom.np.classList.remove('is-dragging');
-        dom.np.style.transform = '';
-        if (dy > 110) closeNowPlaying();
+        if (!g || e.pointerId !== g.id) return;
+        const { mode, dx, dy } = g;
+        const fast = performance.now() - g.t0 < 260; // petit geste rapide = « flick »
+        g = null;
+        if (mode === 'x') {
+          if (Math.abs(dx) > 70 || (fast && Math.abs(dx) > 30)) swipeTrack(dx < 0 ? 1 : -1);
+          else {
+            img.style.transition = `transform ${0.35 * MOTION}s var(--ease), opacity ${0.35 * MOTION}s`;
+            img.style.transform = '';
+            img.style.opacity = '';
+            setTimeout(reset, 360 * MOTION);
+          }
+        } else if (mode === 'close') {
+          dom.np.classList.remove('is-dragging');
+          dom.np.style.transform = '';
+          if (dy > 110 || (fast && dy > 40)) closeNowPlaying();
+        }
       };
       zone.addEventListener('pointerup', end);
       zone.addEventListener('pointercancel', end);

@@ -1932,6 +1932,8 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   justify-content: center;
   padding: 14px 0 12px;
   container-type: size;        /* la cover s'adapte à la place réellement libre */
+  touch-action: none;          /* gestes gérés en JS (changer de morceau, réduire) */
+  cursor: grab;
 }
 .np-art img {
   /* carré le plus grand qui tient dans la zone (largeur ET hauteur) */
