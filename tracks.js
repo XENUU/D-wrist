@@ -39,6 +39,15 @@
 
 const TRACKS = [
   {
+    id: "body-noir",
+    title: "Body Noir",
+    artist: "D-wrist",
+    cover: "covers/body-noir.jpg?v=2",
+    audio: "audio/body-noir.wav",
+    lyrics: `
+`
+  },
+  {
     id: "lucia",
     title: "LUCIA",
     artist: "D-wrist",

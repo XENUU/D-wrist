@@ -13,6 +13,7 @@ const ALBUM = {
     "babygirl",
     "maggie",
     "lucia",
-    "jumpshot"
+    "jumpshot",
+    "body-noir"
   ]
 };
