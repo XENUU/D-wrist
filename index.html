@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=20261208b">
+  <link rel="stylesheet" href="style.css?v=20261208c">
 </head>
 <body>
 
@@ -169,11 +169,13 @@
         <div class="mini-rail"><div class="mini-fill" id="miniFill"></div></div>
       </div>
       <div class="mini-row">
-        <img class="mini-cover" id="miniCover" alt="">
-        <div class="mini-meta">
-          <span class="mini-title" id="miniTitle"></span>
-          <span class="mini-time" id="miniTime">0:00 / 0:00</span>
-        </div>
+        <button class="mini-open" id="miniOpen" type="button" aria-label="Ouvrir le lecteur">
+          <img class="mini-cover" id="miniCover" alt="">
+          <span class="mini-meta">
+            <span class="mini-title" id="miniTitle"></span>
+            <span class="mini-time" id="miniTime">0:00 / 0:00</span>
+          </span>
+        </button>
         <div class="mini-btns">
           <button class="mini-btn mini-btn--side" id="miniPrev" type="button" aria-label="Morceau précédent">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6z"/><path d="M19 6.3v11.4a1 1 0 0 1-1.55.83l-8.1-5.7a1.04 1.04 0 0 1 0-1.66l8.1-5.7A1 1 0 0 1 19 6.3z"/></svg>
@@ -185,11 +187,68 @@
           <button class="mini-btn mini-btn--side" id="miniNext" type="button" aria-label="Morceau suivant">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2z"/><path d="M5 6.3v11.4a1 1 0 0 0 1.55.83l8.1-5.7a1.04 1.04 0 0 0 0-1.66l-8.1-5.7A1 1 0 0 0 5 6.3z"/></svg>
           </button>
-          <button class="mini-btn mini-btn--side mini-repeat" id="miniRepeat" type="button" aria-label="Répéter : non">
+          <button class="mini-btn mini-btn--side mini-repeat" id="miniRepeat" data-repeat type="button" aria-label="Répéter : non">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>
             <span class="mini-repeat-one">1</span>
           </button>
           <button class="mini-lyrics" id="miniLyrics" type="button" aria-label="Voir les paroles">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h9"/><path d="M18 14v6"/><circle cx="16.4" cy="20" r="1.6"/></svg>
+            <span>Paroles</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lecteur plein écran (comme Spotify), ouvert depuis le mini-lecteur -->
+    <div class="np" id="np" role="dialog" aria-label="Lecture en cours" aria-hidden="true" inert>
+      <div class="np-bg" id="npBg"></div>
+      <div class="np-inner">
+        <header class="np-head">
+          <button class="np-icon" id="npClose" type="button" aria-label="Réduire le lecteur">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+          </button>
+          <div class="np-from">
+            <span>Lecture depuis l'album</span>
+            <strong id="npAlbum"></strong>
+          </div>
+          <span class="np-icon" aria-hidden="true"></span>
+        </header>
+
+        <div class="np-art"><img id="npCover" alt=""></div>
+
+        <div class="np-meta">
+          <h2 class="np-title" id="npTitle"></h2>
+          <p class="np-artist" id="npArtist"></p>
+        </div>
+
+        <div class="np-progress" id="npProgress" role="slider" tabindex="0"
+             aria-label="Position de lecture" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="np-rail"><div class="np-fill" id="npFill"></div><div class="np-thumb" id="npThumb"></div></div>
+        </div>
+        <div class="np-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
+
+        <div class="np-controls">
+          <button class="np-side np-shuffle" id="npShuffle" type="button" aria-label="Lecture aléatoire : non" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c4.5 0 6.5 10 11 10H21"/><path d="M3 17h3.5c1.6 0 2.8-1.3 3.8-3"/><path d="M13.7 10c1-1.7 2.2-3 3.8-3H21"/><path d="M18.5 4.5L21 7l-2.5 2.5"/><path d="M18.5 14.5L21 17l-2.5 2.5"/></svg>
+          </button>
+          <button class="np-side" id="npPrev" type="button" aria-label="Morceau précédent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6z"/><path d="M19 6.3v11.4a1 1 0 0 1-1.55.83l-8.1-5.7a1.04 1.04 0 0 1 0-1.66l8.1-5.7A1 1 0 0 1 19 6.3z"/></svg>
+          </button>
+          <button class="np-play" id="npPlay" type="button" aria-label="Lecture">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>
+          </button>
+          <button class="np-side" id="npNext" type="button" aria-label="Morceau suivant">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2z"/><path d="M5 6.3v11.4a1 1 0 0 0 1.55.83l8.1-5.7a1.04 1.04 0 0 0 0-1.66l-8.1-5.7A1 1 0 0 0 5 6.3z"/></svg>
+          </button>
+          <button class="np-side mini-repeat np-repeat" id="npRepeat" data-repeat type="button" aria-label="Répéter : non">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>
+            <span class="mini-repeat-one">1</span>
+          </button>
+        </div>
+
+        <div class="np-foot">
+          <button class="np-lyrics" id="npLyrics" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h9"/><path d="M18 14v6"/><circle cx="16.4" cy="20" r="1.6"/></svg>
             <span>Paroles</span>
           </button>
@@ -269,8 +328,8 @@
 
   <!-- Données d'abord, puis le script principal (pas de fetch : marche en file://).
        ?v=… force les téléphones à recharger les fichiers après une mise à jour. -->
-  <script src="tracks.js?v=20261208b"></script>
-  <script src="album.js?v=20261208b"></script>
-  <script src="script.js?v=20261208b"></script>
+  <script src="tracks.js?v=20261208c"></script>
+  <script src="album.js?v=20261208c"></script>
+  <script src="script.js?v=20261208c"></script>
 </body>
 </html>

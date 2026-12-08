@@ -101,6 +101,24 @@
     miniNext: $('#miniNext'),
     miniLyrics: $('#miniLyrics'),
     miniRepeat: $('#miniRepeat'),
+    miniOpen: $('#miniOpen'),
+    np: $('#np'),
+    npBg: $('#npBg'),
+    npClose: $('#npClose'),
+    npAlbum: $('#npAlbum'),
+    npCover: $('#npCover'),
+    npTitle: $('#npTitle'),
+    npArtist: $('#npArtist'),
+    npProgress: $('#npProgress'),
+    npFill: $('#npFill'),
+    npThumb: $('#npThumb'),
+    npCur: $('#npCur'),
+    npDur: $('#npDur'),
+    npShuffle: $('#npShuffle'),
+    npPrev: $('#npPrev'),
+    npPlay: $('#npPlay'),
+    npNext: $('#npNext'),
+    npLyrics: $('#npLyrics'),
   };
 
   const audio = dom.audio;
@@ -112,6 +130,9 @@
     queue: null,             // ordre de lecture (index) ; null = ordre du carrousel
     fromMini: false,         // paroles ouvertes depuis le mini-lecteur (ne relance pas la lecture)
     repeat: 'off',           // album : 'off' (s'arrête à la fin) | 'all' (recommence) | 'one' (boucle le morceau)
+    shuffle: false,          // album : lecture aléatoire
+    order: null,             // ordre mélangé de state.queue (si shuffle)
+    npOpen: false,           // lecteur plein écran ouvert
     navigatedFromHome: false,// vrai si on est arrivé sur le lecteur depuis le carrousel
     booted: false,
   };
@@ -840,7 +861,7 @@
   function changeTrack(delta, autoplay = !audio.paused) {
     if (!TRACK_LIST.length) return;
     // Lancé depuis l'album → on suit la tracklist ; sinon l'ordre du carrousel
-    let q = state.queue || TRACK_LIST.map((_, k) => k);
+    let q = playOrder() || TRACK_LIST.map((_, k) => k);
     let pos = q.indexOf(state.current);
     if (pos < 0) { q = TRACK_LIST.map((_, k) => k); pos = state.current; }
     const j = q[(pos + delta + q.length) % q.length];
@@ -856,11 +877,12 @@
   function onEnded() {
     if (!state.queue) { changeTrack(1, true); return; } // carrousel : boucle comme avant
     if (state.repeat === 'one') { audio.currentTime = 0; play(); return; }
-    const last = state.queue.indexOf(state.current) === state.queue.length - 1;
+    const q = playOrder();
+    const last = q.indexOf(state.current) === q.length - 1;
     if (last && state.repeat === 'off') {
       // Fin de l'album : retour au 1er titre, en pause (comme Spotify)
-      loadTrack(state.queue[0], { autoplay: false });
-      if (state.view === 'player') location.replace('#' + encodeURIComponent(TRACK_LIST[state.queue[0]].id));
+      loadTrack(q[0], { autoplay: false });
+      if (state.view === 'player') location.replace('#' + encodeURIComponent(TRACK_LIST[q[0]].id));
       return;
     }
     changeTrack(1, true);
@@ -883,6 +905,8 @@
     dom.playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
     dom.miniPlay.classList.toggle('is-playing', playing);
     dom.miniPlay.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
+    dom.npPlay.classList.toggle('is-playing', playing);
+    dom.npPlay.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
   }
 
   /** Met à jour la barre de progression (transform uniquement) */
@@ -892,11 +916,16 @@
     dom.progressFill.style.transform = `scaleX(${ratio.toFixed(5)})`;
     dom.progressThumb.style.transform = `translateX(${(ratio * 100).toFixed(3)}%)`;
     dom.miniFill.style.transform = `scaleX(${ratio.toFixed(5)})`;
+    dom.npFill.style.transform = `scaleX(${ratio.toFixed(5)})`;
+    dom.npThumb.style.transform = `translateX(${(ratio * 100).toFixed(3)}%)`;
     const text = formatTime(t);
     if (text !== lastTimeText) {
       lastTimeText = text;
       dom.timeCurrent.textContent = text;
       dom.miniTime.textContent = `${text} / ${formatTime(d)}`;
+      dom.npCur.textContent = text;
+      dom.npDur.textContent = formatTime(d);
+      dom.npProgress.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       dom.miniProgress.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       dom.progress.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       dom.progress.setAttribute('aria-valuetext', text);
@@ -1251,6 +1280,7 @@
   /** Accueil → page musique */
   function showPlayer(i, animate) {
     settleTransition();
+    closeNowPlaying();
     const fromHome = state.view === 'home';
     state.view = 'player';
     document.body.classList.add('is-player');
@@ -1312,6 +1342,7 @@
   /** Page musique → accueil (animation inverse) */
   function showHome(animate) {
     settleTransition();
+    closeNowPlaying();
     const fromPlayer = state.view === 'player';
     state.view = 'home';
     state.navigatedFromHome = false;
@@ -1601,6 +1632,7 @@
 
   function showMenu(animate) {
     settleTransition();
+    closeNowPlaying();
     state.view = 'menu';
     state.navigatedFromHome = false;
     document.body.classList.remove('is-player');
@@ -1617,6 +1649,7 @@
     const i = trackIndex(id);
     if (i < 0) return;
     state.queue = album.data.tracks.map(trackIndex);
+    state.order = state.shuffle ? shuffled(state.queue, i) : null;
     if (i === state.current && !audio.paused) return;
     loadTrack(i, { autoplay: true });
     document.title = `${album.data.title} — D-wrist`;
@@ -1632,6 +1665,7 @@
     if (!track) return;
     setCover(dom.miniCover, track);
     dom.miniTitle.textContent = track.title;
+    updateNowPlaying(track);
     dom.tracklist.querySelectorAll('.tl-row').forEach((li) =>
       li.classList.toggle('is-current', li.dataset.id === track.id));
   }
@@ -1639,6 +1673,7 @@
   function openLyrics() {
     const track = TRACK_LIST[state.current];
     if (!track) return;
+    closeNowPlaying();
     state.fromMini = true;
     state.navigatedFromHome = true; // le bouton retour du lecteur ramène à l'album
     location.hash = encodeURIComponent(track.id);
@@ -1648,28 +1683,102 @@
   const REPEAT_LABEL = { off: 'non', all: 'l\u2019album', one: 'ce morceau' };
 
   function renderRepeat() {
-    dom.miniRepeat.dataset.mode = state.repeat;
-    dom.miniRepeat.setAttribute('aria-label', `Répéter : ${REPEAT_LABEL[state.repeat]}`);
-    dom.miniRepeat.title = `Répéter : ${REPEAT_LABEL[state.repeat]}`;
+    document.querySelectorAll('[data-repeat]').forEach((btn) => {
+      btn.dataset.mode = state.repeat;
+      btn.setAttribute('aria-label', `Répéter : ${REPEAT_LABEL[state.repeat]}`);
+      btn.title = `Répéter : ${REPEAT_LABEL[state.repeat]}`;
+    });
   }
 
-  function initMini() {
-    try { const r = localStorage.getItem(REPEAT_KEY); if (REPEAT_LABEL[r]) state.repeat = r; } catch (_) { /* rien */ }
-    renderRepeat();
-    dom.miniRepeat.addEventListener('click', () => {
-      state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat];
-      try { localStorage.setItem(REPEAT_KEY, state.repeat); } catch (_) { /* rien */ }
-      renderRepeat();
-      toast(`Répéter : ${REPEAT_LABEL[state.repeat]}`);
-    });
-    dom.miniPlay.addEventListener('click', togglePlay);
-    dom.miniPrev.addEventListener('click', previous);
-    dom.miniNext.addEventListener('click', () => changeTrack(1));
-    dom.miniLyrics.addEventListener('click', openLyrics);
+  /* ---------- Lecture aléatoire ---------- */
 
-    // Barre de progression : clic ou glisser pour se déplacer
+  const SHUFFLE_KEY = 'dwrist-shuffle';
+
+  /** Ordre de lecture de l'album (mélangé si aléatoire) ; null hors album */
+  function playOrder() {
+    if (!state.queue) return null;
+    return state.shuffle && state.order ? state.order : state.queue;
+  }
+
+  /** Copie mélangée de `list`, avec `first` en tête */
+  function shuffled(list, first) {
+    const rest = list.filter((k) => k !== first);
+    for (let k = rest.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [rest[k], rest[j]] = [rest[j], rest[k]];
+    }
+    return first >= 0 && list.includes(first) ? [first, ...rest] : rest;
+  }
+
+  function renderShuffle() {
+    dom.npShuffle.classList.toggle('is-on', state.shuffle);
+    dom.npShuffle.setAttribute('aria-pressed', String(state.shuffle));
+    dom.npShuffle.setAttribute('aria-label', `Lecture aléatoire : ${state.shuffle ? 'oui' : 'non'}`);
+    dom.npShuffle.title = `Lecture aléatoire : ${state.shuffle ? 'oui' : 'non'}`;
+  }
+
+  function toggleShuffle() {
+    state.shuffle = !state.shuffle;
+    state.order = state.shuffle && state.queue ? shuffled(state.queue, state.current) : null;
+    try { localStorage.setItem(SHUFFLE_KEY, state.shuffle ? '1' : '0'); } catch (_) { /* rien */ }
+    renderShuffle();
+    toast(`Lecture aléatoire : ${state.shuffle ? 'oui' : 'non'}`);
+  }
+
+  /* ---------- Lecteur plein écran ---------- */
+
+  /** Couleur moyenne de la cover → fond dégradé (comme Spotify) */
+  function tintFrom(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 12;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 12, 12);
+      const d = g.getImageData(0, 0, 12, 12).data;
+      let r = 0, gr = 0, b = 0;
+      for (let k = 0; k < d.length; k += 4) { r += d[k]; gr += d[k + 1]; b += d[k + 2]; }
+      const n = d.length / 4;
+      // Couleur éclaircie si la cover est très sombre, assombrie si trop claire
+      const lum = (r + gr + b) / (3 * n);
+      const f = clamp(95 / Math.max(lum, 1), 0.45, 2.2);
+      const col = [r, gr, b].map((v) => Math.round(clamp((v / n) * f, 0, 255)));
+      dom.npBg.style.setProperty('--np-tint', `rgb(${col.join(',')})`);
+    } catch (_) {
+      dom.npBg.style.removeProperty('--np-tint');
+    }
+  }
+
+  function updateNowPlaying(track) {
+    dom.npTitle.textContent = track.title;
+    dom.npArtist.textContent = track.artist || 'D-wrist';
+    dom.npAlbum.textContent = album.data ? album.data.title : '';
+    dom.npCover.onload = () => tintFrom(dom.npCover);
+    setCover(dom.npCover, track);
+  }
+
+  function openNowPlaying() {
+    if (state.current < 0) return;
+    state.npOpen = true;
+    dom.np.inert = false;
+    dom.np.setAttribute('aria-hidden', 'false');
+    dom.np.classList.add('is-open');
+    document.body.classList.add('np-open');
+  }
+
+  function closeNowPlaying() {
+    if (!state.npOpen) return;
+    state.npOpen = false;
+    dom.np.classList.remove('is-open');
+    dom.np.setAttribute('aria-hidden', 'true');
+    dom.np.inert = true;
+    document.body.classList.remove('np-open');
+    dom.np.style.transform = '';
+  }
+
+  /** Clic ou glisser sur une barre de progression */
+  function bindSeek(el, keys = true) {
     const ratioAt = (e) => {
-      const r = dom.miniProgress.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       return clamp((e.clientX - r.left) / r.width, 0, 1);
     };
     let dragging = false;
@@ -1678,19 +1787,80 @@
       audio.currentTime = ratioAt(e) * audio.duration;
       syncUI(true);
     };
-    dom.miniProgress.addEventListener('pointerdown', (e) => {
+    el.addEventListener('pointerdown', (e) => {
       dragging = true;
-      try { dom.miniProgress.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
+      el.classList.add('is-seeking');
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
       seekTo(e);
     });
-    dom.miniProgress.addEventListener('pointermove', (e) => { if (dragging) seekTo(e); });
-    const end = () => { dragging = false; };
-    dom.miniProgress.addEventListener('pointerup', end);
-    dom.miniProgress.addEventListener('pointercancel', end);
-    dom.miniProgress.addEventListener('keydown', (e) => {
+    el.addEventListener('pointermove', (e) => { if (dragging) seekTo(e); });
+    const end = () => { dragging = false; el.classList.remove('is-seeking'); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    if (keys) el.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(5); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-5); }
     });
+  }
+
+  function initNowPlaying() {
+    try { state.shuffle = localStorage.getItem(SHUFFLE_KEY) === '1'; } catch (_) { /* rien */ }
+    renderShuffle();
+    dom.miniOpen.addEventListener('click', openNowPlaying);
+    dom.npClose.addEventListener('click', closeNowPlaying);
+    dom.npPlay.addEventListener('click', togglePlay);
+    dom.npPrev.addEventListener('click', previous);
+    dom.npNext.addEventListener('click', () => changeTrack(1));
+    dom.npShuffle.addEventListener('click', toggleShuffle);
+    dom.npLyrics.addEventListener('click', openLyrics);
+    bindSeek(dom.npProgress);
+
+    // Glisser vers le bas depuis le haut du lecteur → le réduire
+    let startY = null;
+    const head = dom.np.querySelector('.np-head');
+    const art = dom.np.querySelector('.np-art');
+    [head, art].forEach((zone) => {
+      zone.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        startY = e.clientY;
+        dom.np.classList.add('is-dragging');
+        try { zone.setPointerCapture(e.pointerId); } catch (_) { /* rien */ }
+      });
+      zone.addEventListener('pointermove', (e) => {
+        if (startY === null) return;
+        const dy = Math.max(0, e.clientY - startY);
+        dom.np.style.transform = `translateY(${dy}px)`;
+      });
+      const end = (e) => {
+        if (startY === null) return;
+        const dy = e.clientY - startY;
+        startY = null;
+        dom.np.classList.remove('is-dragging');
+        dom.np.style.transform = '';
+        if (dy > 110) closeNowPlaying();
+      };
+      zone.addEventListener('pointerup', end);
+      zone.addEventListener('pointercancel', end);
+    });
+  }
+
+  function initMini() {
+    try { const r = localStorage.getItem(REPEAT_KEY); if (REPEAT_LABEL[r]) state.repeat = r; } catch (_) { /* rien */ }
+    renderRepeat();
+    document.querySelectorAll('[data-repeat]').forEach((btn) => btn.addEventListener('click', () => {
+      state.repeat = { off: 'all', all: 'one', one: 'off' }[state.repeat];
+      try { localStorage.setItem(REPEAT_KEY, state.repeat); } catch (_) { /* rien */ }
+      renderRepeat();
+      toast(`Répéter : ${REPEAT_LABEL[state.repeat]}`);
+    }));
+    dom.miniPlay.addEventListener('click', togglePlay);
+    dom.miniPrev.addEventListener('click', previous);
+    dom.miniNext.addEventListener('click', () => changeTrack(1));
+    dom.miniLyrics.addEventListener('click', openLyrics);
+
+    // Barre de progression : clic ou glisser pour se déplacer
+    bindSeek(dom.miniProgress);
+    initNowPlaying();
   }
 
   /* ---------- Édition ---------- */
@@ -1928,6 +2098,7 @@
       if (e.target.closest('input, textarea, [contenteditable="true"]')) return;
       if (state.view === 'menu') return;
       if (state.view === 'album') {
+        if (e.key === 'Escape' && state.npOpen) { closeNowPlaying(); return; }
         if (e.code === 'Space' && state.current >= 0 && !e.target.closest('button, a')) {
           e.preventDefault();
           if (!e.repeat) togglePlay();

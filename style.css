@@ -1814,3 +1814,255 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
 @media (prefers-reduced-motion: reduce) {
   .menu-vinyl-label { animation: none; }
 }
+
+/* ==========================================================================
+   LECTEUR PLEIN ÉCRAN (vue Album, ouvert depuis le mini-lecteur)
+   ========================================================================== */
+
+/* Le mini-lecteur : pochette + titre = bouton d'ouverture */
+.mini-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border-radius: 10px;
+}
+.mini-open .mini-meta { display: flex; }
+
+.np {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #0b0b0b;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.5s var(--ease), visibility 0s linear 0.5s;
+  touch-action: none;
+}
+.np.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.5s var(--ease), visibility 0s;
+}
+.np.is-dragging { transition: none; }
+
+/* Fond : dégradé teinté par la couleur de la cover */
+.np-bg {
+  --np-tint: #4a4a4a;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--np-tint) 0%, color-mix(in srgb, var(--np-tint) 45%, #0b0b0b) 45%, #0b0b0b 100%);
+  transition: background 0.6s var(--ease);
+}
+.np-bg::after {                       /* grain léger, cohérent avec le site */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.35));
+}
+
+.np-inner {
+  position: relative;
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(var(--safe-t) + 10px)
+    calc(var(--safe-r) + 24px)
+    calc(var(--safe-b) + 22px)
+    calc(var(--safe-l) + 24px);
+}
+
+.np-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  cursor: grab;
+}
+.np-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--fg);
+}
+.np-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.np-from {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+.np-from span {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.np-from strong { font-size: 0.85rem; font-weight: 700; }
+
+.np-art {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 0 26px;
+  cursor: grab;
+}
+.np-art img {
+  width: 100%;
+  max-width: min(100%, 52vh);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.np-meta { min-width: 0; }
+.np-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.np-artist { margin-top: 4px; font-size: 0.95rem; font-weight: 500; color: var(--fg-soft); }
+
+.np-progress {
+  position: relative;
+  margin-top: 22px;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+}
+.np-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.np-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fg);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.np-thumb {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.np-thumb::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.np-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--fg-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.np-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.np-side {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  color: var(--fg);
+}
+.np-side svg { width: 30px; height: 30px; fill: currentColor; }
+.np-shuffle svg, .np-repeat svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.np-shuffle { color: var(--fg-soft); }
+.np-shuffle.is-on { color: var(--fg); }
+.np-shuffle.is-on::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.np-repeat { color: var(--fg-soft); }
+.np-repeat .mini-repeat-one { top: 8px; right: 6px; }
+.np-play {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: #0a0a0a;
+  transition: transform 0.2s var(--ease);
+}
+.np-play:active { transform: scale(0.94); }
+.np-play svg { width: 30px; height: 30px; fill: currentColor; }
+.np-play .i-pause,
+.np-play.is-playing .i-play { display: none; }
+.np-play.is-playing .i-pause { display: block; }
+
+.np-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+.np-lyrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.np-lyrics:hover { background: rgba(255, 255, 255, 0.16); }
+.np-lyrics svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .np, .np.is-open { transition: none; }
+}
