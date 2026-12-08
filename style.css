@@ -1840,7 +1840,7 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   transform: translateY(100%);
   visibility: hidden;
   transition: transform 0.5s var(--ease), visibility 0s linear 0.5s;
-  touch-action: none;
+  --np-tint: #4a4a4a;
 }
 .np.is-open {
   transform: none;
@@ -1851,7 +1851,6 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
 
 /* Fond : dégradé teinté par la couleur de la cover */
 .np-bg {
-  --np-tint: #4a4a4a;
   position: absolute;
   inset: 0;
   background:
@@ -1865,9 +1864,19 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.35));
 }
 
-.np-inner {
+.np-scroll {
   position: relative;
   height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.np-scroll::-webkit-scrollbar { display: none; }
+.np-inner {
+  position: relative;
+  height: calc(100% - 56px);   /* le haut de la carte « Paroles » dépasse en bas */
+  min-height: 600px;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
@@ -1886,6 +1895,7 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   gap: 12px;
   min-height: 52px;
   cursor: grab;
+  touch-action: none;
 }
 .np-icon {
   display: grid;
@@ -1920,8 +1930,7 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px 0 26px;
-  cursor: grab;
+  padding: 14px 0 12px;
 }
 .np-art img {
   width: 100%;
@@ -2066,3 +2075,90 @@ body.is-player[data-mood="vice"] .backdrop { opacity: 0.12; }
 @media (prefers-reduced-motion: reduce) {
   .np, .np.is-open { transition: none; }
 }
+
+/* ---- Ligne de paroles sous la cover ---- */
+.np-line {
+  min-height: 2.7em;
+  margin: 4px 0 18px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--fg);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.np-line.is-on { opacity: 1; transform: none; }
+.np.no-lyrics .np-line { display: none; }
+
+/* ---- Carte « Paroles » ---- */
+.np-card {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto calc(var(--safe-b) + 28px);
+  padding: 0 calc(var(--safe-r) + 24px) 0 calc(var(--safe-l) + 24px);
+  cursor: pointer;
+  outline: none;
+}
+.np-card-head,
+.np-card-box {
+  background: color-mix(in srgb, var(--np-tint) 62%, #000);
+}
+.np-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 6px;
+  border-radius: 14px 14px 0 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.np-card-head svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+.np-card:focus-visible .np-card-head { box-shadow: 0 0 0 2px var(--fg); }
+.np-card-box {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  padding: 8px 18px 18px;
+  border-radius: 0 0 14px 14px;
+  pointer-events: none;
+}
+.np-card-inner { padding-bottom: 300px; }
+
+.np-ly {
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  padding: 5px 0;
+  color: rgba(255, 255, 255, 0.36);
+  transition: color 0.35s var(--ease);
+}
+.np-ly.is-past { color: rgba(255, 255, 255, 0.72); }
+.np-ly.is-active { color: #fff; }
+.np-ly.is-gap { letter-spacing: 0.2em; }
+.np-ly-empty { padding: 30px 0; text-align: center; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .np-line, .np-ly { transition: none; }
+}
+
+/* ---- Ambiance du morceau dans la carte « Paroles » ---- */
+.np-card-panel {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.np-card-panel .mood { position: absolute; z-index: 0; }
+body.np-open[data-mood] .np-card-panel .mood { opacity: 1; }
+.np-card-head, .np-card-box { position: relative; z-index: 1; }
+body[data-mood] .np-card-head,
+body[data-mood] .np-card-box { background: transparent; }
+.np-card-panel .hud-cash { top: 14px; right: 50px; font-size: 1.05rem; }
+.np-card-panel .hud-map { display: none; }   /* trop petit pour la minimap */

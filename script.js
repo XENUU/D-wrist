@@ -118,7 +118,13 @@
     npPrev: $('#npPrev'),
     npPlay: $('#npPlay'),
     npNext: $('#npNext'),
-    npLyrics: $('#npLyrics'),
+    npScroll: $('#npScroll'),
+    mood: $('.mood'),
+    npLine: $('#npLine'),
+    npCard: $('#npCard'),
+    npCardPanel: $('#npCardPanel'),
+    npCardBox: $('#npCardBox'),
+    npCardInner: $('#npCardInner'),
   };
 
   const audio = dom.audio;
@@ -133,6 +139,7 @@
     shuffle: false,          // album : lecture aléatoire
     order: null,             // ordre mélangé de state.queue (si shuffle)
     npOpen: false,           // lecteur plein écran ouvert
+    reopenNp: false,         // rouvrir le lecteur plein écran en revenant des paroles
     navigatedFromHome: false,// vrai si on est arrivé sur le lecteur depuis le carrousel
     booted: false,
   };
@@ -598,7 +605,7 @@
     const t0 = performance.now();
     dom.hudCash.classList.add('is-up');
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / 700);
+      const k = clamp((now - t0) / 700, 0, 1); // le 1er frame peut dater d'avant t0
       cashShown = from + (target - from) * (1 - Math.pow(1 - k, 3));
       dom.hudCash.textContent = formatCash(cashShown);
       if (k < 1) cashRaf = requestAnimationFrame(step);
@@ -1082,6 +1089,7 @@
     dom.lyrics.scrollTop = 0;
     lyr.lines = [];
     lyr.active = -1;
+    buildNpLyrics(parsed);
 
     const empty = parsed.length === 0;
     dom.lyrics.classList.toggle('is-empty', empty);
@@ -1130,6 +1138,7 @@
         l.el.classList.toggle('is-past', i < idx);
       });
       const line = lyr.lines[idx];
+      updateNpLyrics(idx, force);
       updateStagePhase(idx);
       updateCash(idx, force);
       if (!force && line && /shoot|photo/i.test(line.el.textContent)) flashBurst();
@@ -1343,6 +1352,7 @@
   function showHome(animate) {
     settleTransition();
     closeNowPlaying();
+    state.reopenNp = false;
     const fromPlayer = state.view === 'player';
     state.view = 'home';
     state.navigatedFromHome = false;
@@ -1600,6 +1610,10 @@
     dom.menu.hidden = true;
     dom.album.hidden = false;
     if (animate) runTransition([fadeIn(dom.album)], () => {});
+    if (state.reopenNp) {
+      state.reopenNp = false;
+      openNowPlaying();
+    }
   }
 
   /* ---------- Menu d'accueil : choix Album / Carrousel ---------- */
@@ -1727,24 +1741,32 @@
 
   /* ---------- Lecteur plein écran ---------- */
 
-  /** Couleur moyenne de la cover → fond dégradé (comme Spotify) */
+  /** Couleur dominante de la cover → fond dégradé (comme Spotify).
+      Les pixels colorés et lumineux comptent plus que le noir et le gris,
+      puis on ramène la couleur à une luminosité visible. */
   function tintFrom(img) {
     try {
       const c = document.createElement('canvas');
-      c.width = c.height = 12;
+      c.width = c.height = 24;
       const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(img, 0, 0, 12, 12);
-      const d = g.getImageData(0, 0, 12, 12).data;
-      let r = 0, gr = 0, b = 0;
-      for (let k = 0; k < d.length; k += 4) { r += d[k]; gr += d[k + 1]; b += d[k + 2]; }
-      const n = d.length / 4;
-      // Couleur éclaircie si la cover est très sombre, assombrie si trop claire
-      const lum = (r + gr + b) / (3 * n);
-      const f = clamp(95 / Math.max(lum, 1), 0.45, 2.2);
-      const col = [r, gr, b].map((v) => Math.round(clamp((v / n) * f, 0, 255)));
-      dom.npBg.style.setProperty('--np-tint', `rgb(${col.join(',')})`);
+      g.drawImage(img, 0, 0, 24, 24);
+      const d = g.getImageData(0, 0, 24, 24).data;
+      let r = 0, gr = 0, b = 0, w = 0;
+      for (let k = 0; k < d.length; k += 4) {
+        const max = Math.max(d[k], d[k + 1], d[k + 2]);
+        const min = Math.min(d[k], d[k + 1], d[k + 2]);
+        const sat = max ? (max - min) / max : 0;
+        const weight = 0.05 + sat * sat * 4 + (max / 255) * 0.3;
+        r += d[k] * weight; gr += d[k + 1] * weight; b += d[k + 2] * weight; w += weight;
+      }
+      const col = [r / w, gr / w, b / w];
+      // Luminosité cible ~ 120 : assez clair pour se voir, assez sombre pour le texte blanc
+      const lum = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2];
+      const f = clamp(120 / Math.max(lum, 1), 0.5, 5);
+      const out = col.map((v) => Math.round(clamp(v * f, 0, 255)));
+      dom.np.style.setProperty('--np-tint', `rgb(${out.join(',')})`);
     } catch (_) {
-      dom.npBg.style.removeProperty('--np-tint');
+      dom.np.style.removeProperty('--np-tint');
     }
   }
 
@@ -1756,13 +1778,104 @@
     setCover(dom.npCover, track);
   }
 
+  /* ---------- Paroles du lecteur plein écran (carte + ligne sous la cover) ---------- */
+
+  const npLyr = { lines: [], active: -1 };
+
+  function buildNpLyrics(parsed) {
+    npLyr.lines = [];
+    npLyr.active = -1;
+    dom.npCardInner.textContent = '';
+    dom.npLine.textContent = '';
+    dom.npLine.classList.remove('is-on');
+    dom.npCardBox.scrollTop = 0;
+    const empty = parsed.length === 0;
+    dom.np.classList.toggle('no-lyrics', empty);
+    if (empty) {
+      const p = document.createElement('p');
+      p.className = 'np-ly-empty';
+      p.textContent = 'Paroles bientôt disponibles';
+      dom.npCardInner.appendChild(p);
+      return;
+    }
+    parsed.forEach((line) => {
+      const text = line.text || '♪';
+      const card = document.createElement('p');
+      card.className = 'np-ly' + (line.text ? '' : ' is-gap');
+      card.textContent = text;
+      dom.npCardInner.appendChild(card);
+      npLyr.lines.push({ time: line.time, text: line.text, card });
+    });
+  }
+
+  function updateNpLyrics(idx, instant) {
+    if (!npLyr.lines.length) return;
+    if (idx !== npLyr.active) {
+      npLyr.active = idx;
+      npLyr.lines.forEach((l, i) => {
+        l.card.classList.toggle('is-active', i === idx);
+        l.card.classList.toggle('is-past', i < idx);
+      });
+      // Ligne courante sous la cover (fondu enchaîné)
+      const line = npLyr.lines[idx];
+      const text = line && line.text && line.text !== '♪' ? line.text : '';
+      dom.npLine.classList.remove('is-on');
+      clearTimeout(dom.npLine._t);
+      dom.npLine._t = setTimeout(() => {
+        dom.npLine.textContent = text;
+        dom.npLine.classList.toggle('is-on', !!text);
+      }, instant ? 0 : 180);
+    }
+    scrollNpLyrics(instant);
+  }
+
+  /** Garde la ligne active en haut de la carte */
+  function scrollNpLyrics(instant) {
+    const l = npLyr.lines[npLyr.active];
+    const go = (box, el, at) => {
+      let top = 0;
+      if (el) top = el.offsetTop - box.clientHeight * at;
+      top = clamp(top, 0, Math.max(0, box.scrollHeight - box.clientHeight));
+      if (Math.abs(box.scrollTop - top) < 1) return;
+      box.scrollTo({ top, behavior: instant || REDUCED ? 'auto' : 'smooth' });
+    };
+    if (state.npOpen) go(dom.npCardBox, l && l.card, 0.18);
+  }
+
+  /** Carte « Paroles » → lecteur de paroles avec l'ambiance du morceau ;
+      le retour ramène sur le lecteur plein écran */
+  function openThemedLyrics() {
+    state.reopenNp = true;
+    openLyrics();
+  }
+
+  /* L'ambiance du morceau (couche .mood) est déplacée dans la carte « Paroles »
+     du lecteur plein écran pendant qu'il est ouvert, puis remise à sa place. */
+  const moodHome = { parent: null, next: null, timer: 0 };
+
+  function moodIntoNp() {
+    clearTimeout(moodHome.timer);
+    if (dom.mood.parentNode === dom.npCardPanel) return;
+    moodHome.parent = dom.mood.parentNode;
+    moodHome.next = dom.mood.nextSibling;
+    dom.npCardPanel.insertBefore(dom.mood, dom.npCardPanel.firstChild);
+  }
+
+  function moodBack() {
+    if (dom.mood.parentNode !== dom.npCardPanel || !moodHome.parent) return;
+    moodHome.parent.insertBefore(dom.mood, moodHome.next);
+  }
+
   function openNowPlaying() {
     if (state.current < 0) return;
+    moodIntoNp();
     state.npOpen = true;
     dom.np.inert = false;
     dom.np.setAttribute('aria-hidden', 'false');
     dom.np.classList.add('is-open');
     document.body.classList.add('np-open');
+    dom.npScroll.scrollTop = 0;
+    requestAnimationFrame(() => scrollNpLyrics(true));
   }
 
   function closeNowPlaying() {
@@ -1773,6 +1886,9 @@
     dom.np.inert = true;
     document.body.classList.remove('np-open');
     dom.np.style.transform = '';
+    // On attend la fin de la descente du lecteur pour rendre l'ambiance
+    clearTimeout(moodHome.timer);
+    moodHome.timer = setTimeout(moodBack, 520);
   }
 
   /** Clic ou glisser sur une barre de progression */
@@ -1812,14 +1928,16 @@
     dom.npPrev.addEventListener('click', previous);
     dom.npNext.addEventListener('click', () => changeTrack(1));
     dom.npShuffle.addEventListener('click', toggleShuffle);
-    dom.npLyrics.addEventListener('click', openLyrics);
     bindSeek(dom.npProgress);
+    dom.npCard.addEventListener('click', openThemedLyrics);
+    dom.npCard.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openThemedLyrics(); }
+    });
 
     // Glisser vers le bas depuis le haut du lecteur → le réduire
     let startY = null;
     const head = dom.np.querySelector('.np-head');
-    const art = dom.np.querySelector('.np-art');
-    [head, art].forEach((zone) => {
+    [head].forEach((zone) => {
       zone.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         startY = e.clientY;
@@ -1980,7 +2098,7 @@
   function initAlbum() {
     initMini();
     dom.albumPlay.addEventListener('click', () => {
-      if (album.data && album.data.tracks.length) playFromAlbum(album.data.tracks[0]);
+      if (album.data && album.data.tracks.length) { playFromAlbum(album.data.tracks[0]); openNowPlaying(); }
     });
 
     dom.albumEdit.addEventListener('click', () => {
@@ -2044,7 +2162,7 @@
         commitAlbum();
         return;
       }
-      if (!album.editing) playFromAlbum(row.dataset.id);
+      if (!album.editing) { playFromAlbum(row.dataset.id); openNowPlaying(); }
     };
     dom.tracklist.addEventListener('click', onListClick);
     dom.tracklistOut.addEventListener('click', onListClick);

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=20261208c">
+  <link rel="stylesheet" href="style.css?v=20261208i">
 </head>
 <body>
 
@@ -202,6 +202,7 @@
     <!-- Lecteur plein écran (comme Spotify), ouvert depuis le mini-lecteur -->
     <div class="np" id="np" role="dialog" aria-label="Lecture en cours" aria-hidden="true" inert>
       <div class="np-bg" id="npBg"></div>
+      <div class="np-scroll" id="npScroll">
       <div class="np-inner">
         <header class="np-head">
           <button class="np-icon" id="npClose" type="button" aria-label="Réduire le lecteur">
@@ -215,6 +216,9 @@
         </header>
 
         <div class="np-art"><img id="npCover" alt=""></div>
+
+        <!-- Ligne de paroles en cours, sous la cover -->
+        <p class="np-line" id="npLine" aria-live="off"></p>
 
         <div class="np-meta">
           <h2 class="np-title" id="npTitle"></h2>
@@ -247,13 +251,20 @@
           </button>
         </div>
 
-        <div class="np-foot">
-          <button class="np-lyrics" id="npLyrics" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h9"/><path d="M18 14v6"/><circle cx="16.4" cy="20" r="1.6"/></svg>
-            <span>Paroles</span>
-          </button>
-        </div>
       </div>
+
+      <!-- Carte « Paroles » sous le lecteur (défile toute seule) -->
+      <section class="np-card" id="npCard" role="button" tabindex="0" aria-label="Ouvrir les paroles">
+        <div class="np-card-panel" id="npCardPanel">
+          <header class="np-card-head">
+            <span>Paroles</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>
+          </header>
+          <div class="np-card-box" id="npCardBox"><div class="np-card-inner" id="npCardInner"></div></div>
+        </div>
+      </section>
+      </div>
+
     </div>
   </section>
 
@@ -328,8 +339,8 @@
 
   <!-- Données d'abord, puis le script principal (pas de fetch : marche en file://).
        ?v=… force les téléphones à recharger les fichiers après une mise à jour. -->
-  <script src="tracks.js?v=20261208c"></script>
-  <script src="album.js?v=20261208c"></script>
-  <script src="script.js?v=20261208c"></script>
+  <script src="tracks.js?v=20261208i"></script>
+  <script src="album.js?v=20261208i"></script>
+  <script src="script.js?v=20261208i"></script>
 </body>
 </html>
