@@ -43,7 +43,7 @@ const TRACKS = [
     title: "PAIE",
     artist: "D-wrist",
     cover: "covers/paie-d.jpg",
-    audio: "audio/paie.wav",
+    audio: "audio/paie.wav?v=2",
     lyrics: `
 [00:00.00]♪
 [00:05.73](Bien trop de racks on me)
