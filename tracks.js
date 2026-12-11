@@ -42,7 +42,7 @@ const TRACKS = [
     id: "paie",
     title: "PAIE",
     artist: "D-wrist",
-    cover: "covers/paie.jpg",
+    cover: "covers/paie-d.jpg",
     audio: "audio/paie.wav",
     lyrics: `
 [00:00.00]♪
