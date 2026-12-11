@@ -39,6 +39,14 @@
 
 const TRACKS = [
   {
+    id: "paie",
+    title: "PAIE",
+    artist: "D-wrist",
+    cover: "covers/paie.jpg",
+    audio: "audio/paie.wav",
+    lyrics: ``
+  },
+  {
     id: "body-noir",
     title: "Body Noir",
     artist: "D-wrist",
