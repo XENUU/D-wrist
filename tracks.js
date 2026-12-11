@@ -44,7 +44,48 @@ const TRACKS = [
     artist: "D-wrist",
     cover: "covers/paie.jpg",
     audio: "audio/paie.wav",
-    lyrics: ``
+    lyrics: `
+[00:00.00]♪
+[00:05.73](Bien trop de racks on me)
+[00:07.41]♪
+[00:13.97]Bien trop de racks on me, j'peux tout acheter j'fais pas d'économies (huh)
+[00:17.34]Bien trop de tass' on me, j'te connais pas moi j'suis pas ton ami (huh)
+[00:20.62]Rien que ça bave sur ma vie (huh)
+[00:22.35]J'le demandais pas ton avis (huh)
+[00:23.99]Tu veux feat, tiens le devis (huh)
+[00:25.65]T'as cru moi j'étais gratuit ? (huh)
+[00:27.39]Paie (t'as cru moi j'étais gratuit ?)
+[00:29.02]Paie (t'as cru moi j'étais gratuit ?)
+[00:30.66]Paie (t'as cru moi j'étais gratuit ?), paie
+[00:32.76]Ta promo elle pue la triche, tes vieux sons IA nan franchement c'est triste
+[00:35.76]Paie (t'as cru moi j'étais gratuit ?)
+[00:37.40]Paie (t'as cru moi j'étais gratuit ?), paie
+[00:39.44]Ta promo elle pue la triche, bitch
+[00:41.17]Moi ma go c'est pas une treesh, bitch
+[00:42.87]Nan c'est une baddie tah Miami Beach
+[00:44.49]J'm'envole à Bali gros t'es dans ton Heetch
+[00:46.18]J'encaisse les diamonds (hein)
+[00:47.44]Et les dents incrustées d'diamonds (hein)
+[00:49.09]Le blicky équipé full mods (hein)
+[00:50.65]Retour au lobby, change de mode gros (hein)
+[00:52.78]Et j'ai pas d'temps à perdre avec des fakes bitchies
+[00:55.29]J'm'allume un double cheese, j'm'allume une tour de Pise
+[00:57.79]J'récupère le trophée, et j'm'en vais take a piss
+[01:00.26]Mon nom sur toutes les listes, mon nom dans toutes les soirées comme si j'étais ministre
+[01:04.85]Bitch
+[01:07.30]Bien trop de racks on me, j'peux tout acheter j'fais pas d'économies (huh)
+[01:10.67]Bien trop de tass' on me, j'te connais pas moi j'suis pas ton ami (huh)
+[01:14.00]Rien que ça bave sur ma vie (huh)
+[01:15.71]J'le demandais pas ton avis (huh)
+[01:17.38]Tu veux feat, tiens le devis (huh)
+[01:19.01]T'as cru moi j'étais gratuit ? (huh)
+[01:20.75]Paie (t'as cru moi j'étais gratuit ?)
+[01:22.35]Paie (t'as cru moi j'étais gratuit ?)
+[01:24.04]Paie (t'as cru moi j'étais gratuit ?), paie
+[01:26.10]Ta promo elle pue la triche, tes vieux sons IA nan franchement c'est triste
+[01:29.02]Paie (t'as cru moi j'étais gratuit ?)
+[01:30.69]Paie (t'as cru moi j'étais gratuit ?), paie
+`
   },
   {
     id: "body-noir",
